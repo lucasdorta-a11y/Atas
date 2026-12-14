@@ -45,6 +45,8 @@ jobs:
             exit 1
           fi
       - name: Build static site
+        env:
+          NEXT_PUBLIC_BASE_PATH: /Atas
         run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

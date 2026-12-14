@@ -1,17 +1,18 @@
 import type { NextConfig } from "next";
 
-// O site publicado no Pages vive em /Atas. Durante o desenvolvimento local,
-// mantemos a raiz / para que a prévia e o servidor dev sejam acessíveis.
-const isStaticProduction = process.env.NODE_ENV === "production";
+// GitHub Pages: o site vive em /Atas (lucasdorta-a11y.github.io/Atas).
+// Cloudflare Pages e o dev local servem na raiz — CSS/JS quebram se o
+// prefixo /Atas for aplicado (assets 404 → página só com HTML).
+const raw = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").trim();
+const basePath = raw === "/" ? "" : raw.replace(/\/$/, "");
+const assetPrefix = basePath ? `${basePath}/` : "";
 
 const nextConfig: NextConfig = {
   output: "export",
-  basePath: isStaticProduction ? "/Atas" : "",
-  assetPrefix: isStaticProduction ? "/Atas/" : "",
+  basePath,
+  assetPrefix,
   trailingSlash: true,
   images: { unoptimized: true },
-  // Permite a prévia do ambiente de desenvolvimento em *.e2b.app sem
-  // afetar a exportação estática publicada no GitHub Pages.
   allowedDevOrigins: ["*.e2b.app"],
 };
 
