@@ -393,6 +393,12 @@ html.giro-presenting [data-slide-active] {
   padding: 1.25rem 1.5rem 1.5rem;
   box-shadow: 0 12px 40px rgba(6, 70, 120, 0.12);
 }
+html.giro-presenting [data-slide-active][data-slide-align="center"] {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+}
+}
 
 @media print {
   [data-no-print] {

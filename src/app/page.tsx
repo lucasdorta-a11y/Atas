@@ -361,20 +361,18 @@ export default function PanoramaPage() {
             A base anterior usa a referência fixa de {formatReferenceDate(previousSnapshot.referenceDate)}, fornecida na captura do SharePoint, e não uma planilha importada. Ela contém apenas os indicadores de resumo; será substituída pelo histórico real quando houver uma importação anterior disponível.
           </p>
         )}
+        <div data-slide="Resumo das atas concluídas">
         {previousSnapshot && (
-          <div data-slide="Resumo das atas — semana anterior">
           <ResumoCards
             titulo="Resumo das Atas Concluídas"
             status={`Status semana anterior ${formatShortDate(previousSnapshot.referenceDate)}`}
             kpis={previousResumoKpis ?? previousSnapshot.kpis}
             tone="anterior"
           />
-          </div>
         )}
         {ausente("kpis-leitura") ? (
           <BlocoAusente bloco="kpis-leitura" referencia={referencia} />
         ) : (
-          <div data-slide="Resumo das atas — status atual">
           <ResumoCards
             titulo="Resumo das Atas Concluídas"
             status={`Status atual ${formatShortDate(currentSnapshot?.referenceDate)}`}
@@ -382,8 +380,8 @@ export default function PanoramaPage() {
             kpis={currentResumoKpis}
             hrefForCard={(card) => panoramaCardHref(card, areaPanorama)}
           />
-          </div>
         )}
+        </div>
       </section>
 
       {/* Bloco 1b: atas que passaram a FINALIZADO desde a importação anterior. */}
@@ -400,9 +398,9 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bloco 2: Valor Contratado & Saving (Ref: Screenshot 2 & 12) */}
-      <section className="card overflow-hidden text-[13px]">
+      <section className="card overflow-hidden text-[13px]" data-slide="Valor contratado e saving">
         <div className="grid items-stretch lg:grid-cols-2 divide-x divide-line">
-          <div className="flex h-full min-h-full flex-col" data-slide="Valor contratado por área">
+          <div className="flex h-full min-h-full flex-col">
             <h3 className="flex min-h-[58px] items-center px-5 py-3 text-[17px] font-sans font-semibold leading-tight tracking-normal text-navy-900">Valor Contratado Por Área</h3>
             {ausente("valores-por-area") ? (
               <div className="flex-1 px-5 pb-5"><BlocoAusente bloco="valores-por-area" referencia={referencia} compact /></div>
@@ -429,7 +427,7 @@ export default function PanoramaPage() {
             </table>
             )}
           </div>
-          <div className="flex h-full min-h-full flex-col" data-slide="Saving">
+          <div className="flex h-full min-h-full flex-col">
             <h3 className="flex min-h-[58px] flex-col justify-center px-5 py-3 text-[17px] font-sans font-semibold leading-tight tracking-normal text-navy-900">Saving <span className="text-[14px] text-danger-700 block mt-1 font-sans">Mapeamento iniciado em abr.2026</span></h3>
             {ausente("saving") ? (
               <div className="flex-1 px-5 pb-5"><BlocoAusente bloco="saving" referencia={referencia} compact /></div>
@@ -515,8 +513,10 @@ export default function PanoramaPage() {
           </div>
           )}
         </div>
+      </section>
 
-        <div data-slide="Representatividade de fornecedores">
+      <div data-slide="Fornecedores e evolução por área" className="space-y-6">
+        <div>
           <h2 className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900 mb-4">Representatividade Fornecedores</h2>
           {ausente("fornecedores") ? (
             <BlocoAusente bloco="fornecedores" referencia={referencia} />
@@ -563,10 +563,9 @@ export default function PanoramaPage() {
           )}
           {!ausente("fornecedores") && areaPanorama === "TODAS" && <FornecedoresAnalise fornecedores={fornecedoresVisual} />}
         </div>
-      </section>
 
       {/* Bloco 4: Evolução Por Área (Ref: Screenshot 4 & 14) */}
-      <section data-slide="Evolução por área">
+      <section>
         <h2 className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900 mb-4">Evolução Por Área (Por Status Atual)</h2>
         {ausente("evolucao") ? (
           <BlocoAusente bloco="evolucao" referencia={referencia} />
@@ -603,6 +602,7 @@ export default function PanoramaPage() {
         </div>
         )}
       </section>
+      </div>
 
       {/* Bloco 5: Status das Atas por área (aba dedicada da planilha). */}
       <section aria-labelledby="status-das-atas">
@@ -625,7 +625,7 @@ export default function PanoramaPage() {
         ) : (
         <div className="space-y-8">
           {FAIXAS_PREVISAO.map(({ band, title, titleClass }) => (
-            <div key={band} data-slide={title}>
+            <div key={band} data-slide={title} data-slide-align="center">
             <FaixaPrevisao
               title={title}
               titleClass={titleClass}
@@ -746,7 +746,7 @@ function FaixaPrevisao({ title, titleClass = "band-faixa-ok", areaStats }: { tit
 function PrevisaoMensal({ areas }: { areas: Array<{ area: string; bg: string; buckets: Array<{ label: string; atas: number; itens: number }> }> }) {
   const bucketColors = ["bucket-0", "bucket-1", "bucket-2", "bucket-3"];
   return (
-    <section className="space-y-6 border-t border-line pt-2" aria-labelledby="previsao-por-mes" data-slide="Previsão de conclusão por mês">
+    <section className="space-y-6 border-t border-line pt-2" aria-labelledby="previsao-por-mes" data-slide="Previsão de conclusão por mês" data-slide-align="center">
       <h3 id="previsao-por-mes" className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900">
         Previsão de Conclusão por Mês
       </h3>
