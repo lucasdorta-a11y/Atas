@@ -398,7 +398,6 @@ html.giro-presenting [data-slide-active][data-slide-align="center"] {
   flex-direction: column;
   justify-content: center;
 }
-}
 
 @media print {
   [data-no-print] {
