@@ -19,7 +19,7 @@ export function StatusAtas({
         const status = areas[area];
         const style = areaStyle(area);
         return (
-          <div key={area} className="space-y-3">
+          <div key={area} className="space-y-3" data-slide={`Status das atas — ${area}`}>
             <div className={`w-full rounded-lg px-4 py-2 text-center text-[16px] font-bold uppercase tracking-wide ${style.band}`}>
               {area}
             </div>

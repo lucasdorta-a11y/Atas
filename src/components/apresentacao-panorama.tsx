@@ -3,16 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, Presentation, Square } from "lucide-react";
 
-const SLIDE_MS = 16000;
+const SLIDE_MS = 18000;
 const EVENT_START = "giro:apresentacao-start";
 const EVENT_STOP = "giro:apresentacao-stop";
 
 function slides(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>("[data-slide]")];
-}
-
-function goTo(el: HTMLElement) {
-  el.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
 }
 
 export function ApresentacaoPanorama() {
@@ -42,7 +38,9 @@ export function ApresentacaoPanorama() {
     list.forEach((el, idx) => {
       el.toggleAttribute("data-slide-active", idx === next);
     });
-    goTo(list[next]);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const panel = list[next];
+    panel.scrollTop = 0;
   }, []);
 
   const startTimer = useCallback(() => {
@@ -56,6 +54,7 @@ export function ApresentacaoPanorama() {
     stopTimer();
     setOn(false);
     setPaused(false);
+    document.documentElement.classList.remove("giro-presenting");
     slides().forEach((el) => el.removeAttribute("data-slide-active"));
     window.dispatchEvent(new Event(EVENT_STOP));
     if (document.fullscreenElement) {
@@ -69,10 +68,11 @@ export function ApresentacaoPanorama() {
 
   const start = useCallback(async () => {
     window.dispatchEvent(new Event(EVENT_START));
+    document.documentElement.classList.add("giro-presenting");
     try {
       await document.documentElement.requestFullscreen();
     } catch {
-      /* alguns navegadores bloqueiam; a tela cheia do painel ainda esconde o menu */
+      /* ignore */
     }
     setOn(true);
     setPaused(false);
@@ -90,11 +90,11 @@ export function ApresentacaoPanorama() {
         void stop();
       } else if (event.key === "ArrowRight" || event.key === " ") {
         event.preventDefault();
-        show(index + 1);
+        show(indexRef.current + 1);
         if (!paused) startTimer();
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
-        show(index - 1);
+        show(indexRef.current - 1);
         if (!paused) startTimer();
       } else if (event.key === "p" || event.key === "P") {
         setPaused((value) => !value);
@@ -109,7 +109,7 @@ export function ApresentacaoPanorama() {
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("fullscreenchange", onFs);
     };
-  }, [on, index, paused, show, startTimer, stop]);
+  }, [on, paused, show, startTimer, stop]);
 
   useEffect(() => {
     if (!on) return;
@@ -117,7 +117,10 @@ export function ApresentacaoPanorama() {
     else startTimer();
   }, [on, paused, startTimer, stopTimer]);
 
-  useEffect(() => () => stopTimer(), [stopTimer]);
+  useEffect(() => () => {
+    stopTimer();
+    document.documentElement.classList.remove("giro-presenting");
+  }, [stopTimer]);
 
   if (!on) {
     return (
@@ -125,7 +128,7 @@ export function ApresentacaoPanorama() {
         type="button"
         onClick={() => void start()}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-navy-900 px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-navy-800"
-        aria-label="Iniciar apresentação em tela cheia, passando as seções do panorama"
+        aria-label="Iniciar apresentação em tela cheia, uma seção por slide"
       >
         <Presentation size={16} aria-hidden="true" />
         Apresentação
@@ -135,7 +138,7 @@ export function ApresentacaoPanorama() {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-4 z-[60] mx-auto flex w-[min(920px,calc(100%-2rem))] flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface/95 px-4 py-3 shadow-pop backdrop-blur-sm"
+      className="fixed inset-x-0 bottom-3 z-[70] mx-auto flex w-[min(960px,calc(100%-1.5rem))] flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop"
       role="region"
       aria-label="Controles da apresentação"
     >
@@ -143,7 +146,7 @@ export function ApresentacaoPanorama() {
         {index + 1}/{total} · {title}
       </p>
       <div className="flex items-center gap-2">
-        <button type="button" className="btn-slide" onClick={() => show(index - 1)} aria-label="Seção anterior">
+        <button type="button" className="btn-slide" onClick={() => show(indexRef.current - 1)} aria-label="Seção anterior">
           <ChevronLeft size={18} />
         </button>
         <button
@@ -154,7 +157,7 @@ export function ApresentacaoPanorama() {
         >
           {paused ? <Play size={16} /> : <Pause size={16} />}
         </button>
-        <button type="button" className="btn-slide" onClick={() => show(index + 1)} aria-label="Próxima seção">
+        <button type="button" className="btn-slide" onClick={() => show(indexRef.current + 1)} aria-label="Próxima seção">
           <ChevronRight size={18} />
         </button>
         <button

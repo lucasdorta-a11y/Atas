@@ -374,10 +374,24 @@ dialog::backdrop {
   background: var(--color-surface);
   color: var(--color-navy-900);
 }
-[data-slide-active] {
-  outline: 2px solid var(--color-accent-500);
-  outline-offset: 8px;
-  border-radius: 12px;
+html.giro-presenting {
+  overflow: hidden;
+}
+html.giro-presenting .apresentacao-ocultar {
+  display: none !important;
+}
+html.giro-presenting [data-slide]:not([data-slide-active]) {
+  display: none !important;
+}
+html.giro-presenting [data-slide-active] {
+  position: fixed !important;
+  inset: 0.75rem 0.75rem 5.25rem;
+  z-index: 55;
+  overflow: auto;
+  background: var(--color-canvas, #f3f8fc);
+  border-radius: 1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  box-shadow: 0 12px 40px rgba(6, 70, 120, 0.12);
 }
 
 @media print {

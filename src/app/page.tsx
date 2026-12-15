@@ -258,6 +258,7 @@ export default function PanoramaPage() {
 
   return (
     <div className="space-y-8">
+      <div className="apresentacao-ocultar">
       <PageHeader
         overline={`Panorama geral · calculado em ${fmtDateLong(hoje)}`}
         title="Gestão Atas Concluídas - Compras"
@@ -277,8 +278,9 @@ export default function PanoramaPage() {
           </div>
         )}
       />
+      </div>
 
-      <section aria-label="Filtros executivos do panorama" className="card space-y-4 p-4" data-no-print>
+      <section aria-label="Filtros executivos do panorama" className="apresentacao-ocultar card space-y-4 p-4" data-no-print>
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="grid gap-3 sm:grid-cols-2 xl:min-w-[520px]">
             <label className="text-[12px] font-semibold text-navy-900">
@@ -333,7 +335,7 @@ export default function PanoramaPage() {
 
       {/* Bloco 1: seis cards de resumo — semana anterior e semana atual. */}
       <section aria-labelledby="comparacao-semanal" className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="apresentacao-ocultar flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="comparacao-semanal" className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900">Resumo das atas</h2>
             <p className="mt-1 text-[12.5px] text-ink-soft">A semana anterior é preservada no IndexedDB deste navegador e substituída pela leitura imediatamente anterior após uma nova importação.</p>
@@ -342,7 +344,7 @@ export default function PanoramaPage() {
             Referência anterior: {formatReferenceDate(previousSnapshot?.referenceDate)}
           </span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2" aria-label="Bases da comparação semanal">
+        <div className="apresentacao-ocultar grid gap-3 sm:grid-cols-2" aria-label="Bases da comparação semanal">
           <div className="rounded-xl border border-line bg-surface p-4 text-[12.5px]">
             <h3 className="font-semibold text-navy-900">Base atual</h3>
             <p className="mt-1 text-ink-soft">Data de referência: {formatReferenceDate(currentSnapshot?.referenceDate)}</p>
@@ -398,9 +400,9 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bloco 2: Valor Contratado & Saving (Ref: Screenshot 2 & 12) */}
-      <section className="card overflow-hidden text-[13px]" data-slide="Valor contratado e saving">
+      <section className="card overflow-hidden text-[13px]">
         <div className="grid items-stretch lg:grid-cols-2 divide-x divide-line">
-          <div className="flex h-full min-h-full flex-col">
+          <div className="flex h-full min-h-full flex-col" data-slide="Valor contratado por área">
             <h3 className="flex min-h-[58px] items-center px-5 py-3 text-[17px] font-sans font-semibold leading-tight tracking-normal text-navy-900">Valor Contratado Por Área</h3>
             {ausente("valores-por-area") ? (
               <div className="flex-1 px-5 pb-5"><BlocoAusente bloco="valores-por-area" referencia={referencia} compact /></div>
@@ -427,7 +429,7 @@ export default function PanoramaPage() {
             </table>
             )}
           </div>
-          <div className="flex h-full min-h-full flex-col">
+          <div className="flex h-full min-h-full flex-col" data-slide="Saving">
             <h3 className="flex min-h-[58px] flex-col justify-center px-5 py-3 text-[17px] font-sans font-semibold leading-tight tracking-normal text-navy-900">Saving <span className="text-[14px] text-danger-700 block mt-1 font-sans">Mapeamento iniciado em abr.2026</span></h3>
             {ausente("saving") ? (
               <div className="flex-1 px-5 pb-5"><BlocoAusente bloco="saving" referencia={referencia} compact /></div>
@@ -603,7 +605,7 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bloco 5: Status das Atas por área (aba dedicada da planilha). */}
-      <section aria-labelledby="status-das-atas" data-slide="Status das atas">
+      <section aria-labelledby="status-das-atas">
         <h2 id="status-das-atas" className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-accent-500 mb-2">Status das Atas</h2>
         <p className="mb-6 text-[12.5px] text-ink-soft">Carteira de renovações, vencimentos prioritários e situação dos contratos, lidos da aba de status/renovações importada junto com o resumo.</p>
         {ausente("status-atas") ? (
@@ -614,23 +616,24 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bloco 6: Previsão de Conclusão Por Faixa (Ref: Screenshots 8 & 18) */}
-      <section data-slide="Indicadores — atas em andamento">
-        <h2 className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-accent-500 mb-6">Indicadores - Atas em andamento</h2>
-        <h3 className="text-[17px] font-sans font-semibold leading-tight tracking-normal text-navy-900 mb-4">Previsão de Conclusão por Faixa</h3>
+      <section>
+        <h2 className="apresentacao-ocultar text-[20px] font-sans font-semibold leading-tight tracking-normal text-accent-500 mb-6">Indicadores - Atas em andamento</h2>
+        <h3 className="apresentacao-ocultar text-[17px] font-sans font-semibold leading-tight tracking-normal text-navy-900 mb-4">Previsão de Conclusão por Faixa</h3>
         
         {ausente("previsao-faixas") ? (
           <BlocoAusente bloco="previsao-faixas" referencia={referencia} />
         ) : (
         <div className="space-y-8">
           {FAIXAS_PREVISAO.map(({ band, title, titleClass }) => (
+            <div key={band} data-slide={title}>
             <FaixaPrevisao
-              key={band}
               title={title}
               titleClass={titleClass}
               areaStats={[
                 ...areasVisiveis.map((area) => ({ area, bg: areaStyle(area).band, ...prevByBand(area, band) })),
               ]}
             />
+            </div>
           ))}
         </div>
         )}
@@ -646,7 +649,7 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bases e origem */}
-      <section className="mt-12 border-t border-line pt-8" data-no-print>
+      <section className="apresentacao-ocultar mt-12 border-t border-line pt-8" data-no-print>
         <h2 className="text-[16px] font-bold text-navy-950 mb-4">Auditoria das Bases de Dados</h2>
         <DatasetsPanel />
       </section>
