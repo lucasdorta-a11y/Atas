@@ -363,6 +363,23 @@ dialog::backdrop {
   100% { background-position: -200% 0; }
 }
 
+.btn-slide {
+  display: inline-flex;
+  min-height: 2.5rem;
+  min-width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-navy-900);
+}
+[data-slide-active] {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 8px;
+  border-radius: 12px;
+}
+
 @media print {
   [data-no-print] {
     display: none !important;

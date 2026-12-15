@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BookOpen, LayoutDashboard, Maximize2, Minimize2, Moon, Sun, Table2, Upload } from "lucide-react";
+import { APRESENTACAO_EVENTS } from "@/components/apresentacao-panorama";
 import clsx from "clsx";
 import { fmtDate } from "@/lib/format";
 import { getStaticBaseSummary } from "@/lib/static-dashboard";
@@ -128,6 +129,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!isPanorama) setPanoramaFocus(false);
   }, [isPanorama, pathname]);
+
+  useEffect(() => {
+    const onStart = () => setPanoramaFocus(true);
+    const onStop = () => setPanoramaFocus(false);
+    window.addEventListener(APRESENTACAO_EVENTS.start, onStart);
+    window.addEventListener(APRESENTACAO_EVENTS.stop, onStop);
+    return () => {
+      window.removeEventListener(APRESENTACAO_EVENTS.start, onStart);
+      window.removeEventListener(APRESENTACAO_EVENTS.stop, onStop);
+    };
+  }, []);
 
   const toggleTheme = () => applyTheme(theme === "dark" ? "light" : "dark");
 

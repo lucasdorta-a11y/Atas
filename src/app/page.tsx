@@ -6,6 +6,7 @@ import { getStaticDashboardData, type PanoramaBlock, type StaticDashboardData } 
 import { STATIC_DATA_EVENT } from "@/lib/static-store";
 import { SNAPSHOT_BLOCKS, type DashboardSnapshotPayload, type ForecastBand, type SnapshotArea, type SnapshotMonthlyForecastRow } from "@/lib/dashboard-snapshot";
 import { useCallback, useEffect, useState } from "react";
+import { ApresentacaoPanorama } from "@/components/apresentacao-panorama";
 import { DatasetsPanel } from "@/components/datasets-panel";
 import { ResumoCards, type ResumoKpis } from "@/components/resumo-cards";
 import { AtasConcluidas } from "@/components/atas-concluidas";
@@ -261,16 +262,19 @@ export default function PanoramaPage() {
         overline={`Panorama geral · calculado em ${fmtDateLong(hoje)}`}
         title="Gestão Atas Concluídas - Compras"
         actions={(
-          <button
-            type="button"
-            onClick={carregar}
-            disabled={atualizando}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-navy-900 shadow-sm transition-colors hover:bg-navy-50 disabled:cursor-wait disabled:opacity-70"
-            aria-label="Atualizar e reprocessar o panorama com os dados locais"
-          >
-            <RefreshCw size={16} aria-hidden="true" className={atualizando ? "animate-spin" : undefined} />
-            {atualizando ? "Atualizando…" : "Atualizar panorama"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ApresentacaoPanorama />
+            <button
+              type="button"
+              onClick={carregar}
+              disabled={atualizando}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-navy-900 shadow-sm transition-colors hover:bg-navy-50 disabled:cursor-wait disabled:opacity-70"
+              aria-label="Atualizar e reprocessar o panorama com os dados locais"
+            >
+              <RefreshCw size={16} aria-hidden="true" className={atualizando ? "animate-spin" : undefined} />
+              {atualizando ? "Atualizando…" : "Atualizar panorama"}
+            </button>
+          </div>
         )}
       />
 
@@ -356,16 +360,19 @@ export default function PanoramaPage() {
           </p>
         )}
         {previousSnapshot && (
+          <div data-slide="Resumo das atas — semana anterior">
           <ResumoCards
             titulo="Resumo das Atas Concluídas"
             status={`Status semana anterior ${formatShortDate(previousSnapshot.referenceDate)}`}
             kpis={previousResumoKpis ?? previousSnapshot.kpis}
             tone="anterior"
           />
+          </div>
         )}
         {ausente("kpis-leitura") ? (
           <BlocoAusente bloco="kpis-leitura" referencia={referencia} />
         ) : (
+          <div data-slide="Resumo das atas — status atual">
           <ResumoCards
             titulo="Resumo das Atas Concluídas"
             status={`Status atual ${formatShortDate(currentSnapshot?.referenceDate)}`}
@@ -373,11 +380,12 @@ export default function PanoramaPage() {
             kpis={currentResumoKpis}
             hrefForCard={(card) => panoramaCardHref(card, areaPanorama)}
           />
+          </div>
         )}
       </section>
 
       {/* Bloco 1b: atas que passaram a FINALIZADO desde a importação anterior. */}
-      <section aria-labelledby="atas-concluidas-recentes" className="space-y-4">
+      <section aria-labelledby="atas-concluidas-recentes" className="space-y-4" data-slide="Atas concluídas desde a última atualização">
         <div>
           <h2 id="atas-concluidas-recentes" className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900">Atas Concluídas desde a Última Atualização</h2>
           <p className="mt-1 text-[12.5px] text-ink-soft">Atas com ETAPA ATUAL = FINALIZADO na aba “Base - Atas Em andamento” que não estavam finalizadas na importação anterior. Quando disponível, o fornecedor é lido diretamente da coluna FORNECEDOR do GIRO 02; o cruzamento pela aba “Base - Controle de Contratos” permanece como fallback pelo nº do contrato.</p>
@@ -390,7 +398,7 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bloco 2: Valor Contratado & Saving (Ref: Screenshot 2 & 12) */}
-      <section className="card overflow-hidden text-[13px]">
+      <section className="card overflow-hidden text-[13px]" data-slide="Valor contratado e saving">
         <div className="grid items-stretch lg:grid-cols-2 divide-x divide-line">
           <div className="flex h-full min-h-full flex-col">
             <h3 className="flex min-h-[58px] items-center px-5 py-3 text-[17px] font-sans font-semibold leading-tight tracking-normal text-navy-900">Valor Contratado Por Área</h3>
@@ -466,7 +474,7 @@ export default function PanoramaPage() {
 
       {/* Bloco 3: Distribuição de Volume & Fornecedores (Ref: Screenshot 3 & 13) */}
       <section className="space-y-6">
-        <div>
+        <div data-slide="Distribuição de volume por área">
           <h2 className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900 mb-4">Distribuição de Volume por Área (% Atas)</h2>
           {ausente("top-compradores") ? (
             <BlocoAusente bloco="top-compradores" referencia={referencia} />
@@ -506,7 +514,7 @@ export default function PanoramaPage() {
           )}
         </div>
 
-        <div>
+        <div data-slide="Representatividade de fornecedores">
           <h2 className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900 mb-4">Representatividade Fornecedores</h2>
           {ausente("fornecedores") ? (
             <BlocoAusente bloco="fornecedores" referencia={referencia} />
@@ -556,7 +564,7 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bloco 4: Evolução Por Área (Ref: Screenshot 4 & 14) */}
-      <section>
+      <section data-slide="Evolução por área">
         <h2 className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900 mb-4">Evolução Por Área (Por Status Atual)</h2>
         {ausente("evolucao") ? (
           <BlocoAusente bloco="evolucao" referencia={referencia} />
@@ -595,7 +603,7 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bloco 5: Status das Atas por área (aba dedicada da planilha). */}
-      <section aria-labelledby="status-das-atas">
+      <section aria-labelledby="status-das-atas" data-slide="Status das atas">
         <h2 id="status-das-atas" className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-accent-500 mb-2">Status das Atas</h2>
         <p className="mb-6 text-[12.5px] text-ink-soft">Carteira de renovações, vencimentos prioritários e situação dos contratos, lidos da aba de status/renovações importada junto com o resumo.</p>
         {ausente("status-atas") ? (
@@ -606,7 +614,7 @@ export default function PanoramaPage() {
       </section>
 
       {/* Bloco 6: Previsão de Conclusão Por Faixa (Ref: Screenshots 8 & 18) */}
-      <section>
+      <section data-slide="Indicadores — atas em andamento">
         <h2 className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-accent-500 mb-6">Indicadores - Atas em andamento</h2>
         <h3 className="text-[17px] font-sans font-semibold leading-tight tracking-normal text-navy-900 mb-4">Previsão de Conclusão por Faixa</h3>
         
@@ -735,7 +743,7 @@ function FaixaPrevisao({ title, titleClass = "band-faixa-ok", areaStats }: { tit
 function PrevisaoMensal({ areas }: { areas: Array<{ area: string; bg: string; buckets: Array<{ label: string; atas: number; itens: number }> }> }) {
   const bucketColors = ["bucket-0", "bucket-1", "bucket-2", "bucket-3"];
   return (
-    <section className="space-y-6 border-t border-line pt-2" aria-labelledby="previsao-por-mes">
+    <section className="space-y-6 border-t border-line pt-2" aria-labelledby="previsao-por-mes" data-slide="Previsão de conclusão por mês">
       <h3 id="previsao-por-mes" className="text-[20px] font-sans font-semibold leading-tight tracking-normal text-navy-900">
         Previsão de Conclusão por Mês
       </h3>
