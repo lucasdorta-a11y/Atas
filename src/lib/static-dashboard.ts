@@ -7,6 +7,7 @@ import {
   type ProcessRow,
 } from "@/lib/static-store";
 import { loadPublishedSnapshot } from "@/lib/published-snapshot";
+import { loadSharePointSnapshot } from "@/lib/sharepoint-snapshot";
 import {
   defaultPreviousSnapshot,
   type DashboardSnapshotPayload,
@@ -247,31 +248,32 @@ function buildAtasConcluidas(
 }
 
 export async function getStaticDashboardData(): Promise<StaticDashboardData> {
-  const [rows, allDatasets, localSnapshotDatasets, publishedSnapshot] = await Promise.all([
+  const [rows, allDatasets, localSnapshotDatasets, publishedSnapshot, sharePointSnapshot] = await Promise.all([
     listActiveProcessRows(),
     listDatasets(),
     listSnapshotDatasets(),
     loadPublishedSnapshot(),
+    loadSharePointSnapshot(),
   ]);
 
   // Uma importação local continua sendo um override explícito deste navegador.
-  // Quando não existe snapshot local, todos os usuários autorizados podem ver
-  // a mesma leitura entregue pela API protegida do Azure/Entra.
-  const publishedDataset = publishedSnapshot ? {
+  // Prioridade de snapshot: SharePoint (gerado pelo Power Automate) -> Publicado -> Local IndexedDB
+  const chosenSnapshot = sharePointSnapshot ?? publishedSnapshot;
+  const publishedDataset = chosenSnapshot ? {
     id: -1,
-    fileName: publishedSnapshot.sourceFiles.join(", ") || "Snapshot compartilhado",
+    fileName: chosenSnapshot.sourceFiles.join(", ") || "Snapshot SharePoint / Compartilhado",
     sheetName: "Snapshot publicado",
-    referenceDate: publishedSnapshot.referenceDate,
-    importedAt: publishedSnapshot.capturedAt,
+    referenceDate: chosenSnapshot.referenceDate,
+    importedAt: chosenSnapshot.capturedAt,
     status: "active" as const,
-    snapshot: publishedSnapshot,
+    snapshot: chosenSnapshot,
   } : null;
   const snapshotDatasets = localSnapshotDatasets.length > 0
     ? localSnapshotDatasets
     : publishedDataset ? [publishedDataset] : [];
   const dataSource: StaticDashboardData["dataSource"] = localSnapshotDatasets.length > 0
     ? "local"
-    : publishedSnapshot ? "shared" : "none";
+    : chosenSnapshot ? "shared" : "none";
 
   const currentSnapshot = snapshotDatasets[0]?.snapshot ?? null;
   // Antes de uma segunda importação, a referência fornecida para 13/10 mantém
