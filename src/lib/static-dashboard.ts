@@ -7,7 +7,7 @@ import {
   type ProcessRow,
 } from "@/lib/static-store";
 import { loadPublishedSnapshot } from "@/lib/published-snapshot";
-import { loadSharePointSnapshot } from "@/lib/sharepoint-snapshot";
+import { loadSharePointProcessos, loadSharePointSnapshot } from "@/lib/sharepoint-snapshot";
 import {
   defaultPreviousSnapshot,
   type DashboardSnapshotPayload,
@@ -248,13 +248,15 @@ function buildAtasConcluidas(
 }
 
 export async function getStaticDashboardData(): Promise<StaticDashboardData> {
-  const [rows, allDatasets, localSnapshotDatasets, publishedSnapshot, sharePointSnapshot] = await Promise.all([
+  const [localRows, allDatasets, localSnapshotDatasets, publishedSnapshot, sharePointSnapshot, sharedProcessos] = await Promise.all([
     listActiveProcessRows(),
     listDatasets(),
     listSnapshotDatasets(),
     loadPublishedSnapshot(),
     loadSharePointSnapshot(),
+    loadSharePointProcessos(),
   ]);
+  const rows = localRows.length > 0 ? localRows : sharedProcessos;
 
   // Uma importação local continua sendo um override explícito deste navegador.
   // Prioridade de snapshot: SharePoint (gerado pelo Power Automate) -> Publicado -> Local IndexedDB

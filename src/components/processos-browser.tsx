@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui";
 import { fmtCurrency, fmtDateTime, fmtInt } from "@/lib/format";
 import { buildCsv } from "@/lib/csv";
 import { listActiveProcessRows, STATIC_DATA_EVENT } from "@/lib/static-store";
+import { loadSharePointProcessos } from "@/lib/sharepoint-snapshot";
 import {
   activeExecutiveFilterCount,
   EMPTY_EXECUTIVE_FILTERS,
@@ -119,7 +120,9 @@ export function ProcessosBrowser() {
     setLoading(true);
     setErro(null);
     try {
-      const data = normalizeExecutiveProcesses(await listActiveProcessRows());
+      const local = await listActiveProcessRows();
+      const shared = local.length ? [] : await loadSharePointProcessos();
+      const data = normalizeExecutiveProcesses(local.length ? local : shared);
       setAllRows(data);
       setFacets({
         areas: facet(data, (row) => row.area ?? "Não informado"),
