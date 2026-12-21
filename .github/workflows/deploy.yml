@@ -1,0 +1,65 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run linter
+        run: npm run lint
+      - name: Run type checking
+        run: npm run typecheck
+      - name: Run tests
+        run: npm test
+      - name: Enforce static Pages source
+        run: |
+          # Defensive cleanup: ensures no server-backed code leaks into the static export.
+          # The legacy PostgreSQL/Drizzle/API code was removed from the repository,
+          # but this guard protects against accidental re-introduction.
+          rm -rf src/db src/app/api
+          rm -f src/lib/dashboard-data.ts drizzle.config.json
+          if grep -R "getDashboardData" -n src/app src/lib 2>/dev/null; then
+            echo "The checkout still contains the server-backed dashboard. Replace it with the static GitHub Pages source."
+            exit 1
+          fi
+      - name: Build static site
+        env:
+          NEXT_PUBLIC_BASE_PATH: /Atas
+        run: npm run build
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
