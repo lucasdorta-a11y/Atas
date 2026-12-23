@@ -240,6 +240,14 @@ function cell(row: unknown[], map: Record<string, number>, name: string): string
   return index === undefined ? "" : clean(row[index]);
 }
 
+function cellStartsWith(row: unknown[], map: Record<string, number>, prefix: string): string {
+  const needle = headerNorm(prefix);
+  for (const [key, index] of Object.entries(map)) {
+    if (key === needle || key.startsWith(`${needle} `)) return clean(row[index]);
+  }
+  return "";
+}
+
 function rawCell(row: unknown[], map: Record<string, number>, name: string): unknown {
   const index = map[headerNorm(name)];
   return index === undefined ? null : row[index];
@@ -404,7 +412,8 @@ export function extractConsolidatedGiro(
     }
     if (!linkedContract) renewalUnmatched++;
     const df = parseDateBR(rawCell(row, ren.map, "VALIDO ATÉ"));
-    const diasPlanilha = parseIntBR(rawCell(row, ren.map, "DIAS VIGÊNCIA"));
+    const diasRaw = cell(row, ren.map, "DIAS VIGÊNCIA");
+    const diasPlanilha = diasRaw ? parseIntBR(rawCell(row, ren.map, "DIAS VIGÊNCIA")) : null;
     const diasData = daysBetween(referenceDate, df.iso);
     renewals.push({
       contrato, linkedContract, cw,
@@ -412,17 +421,18 @@ export function extractConsolidatedGiro(
       valorContrato: parseMoneyBR(rawCell(row, ren.map, "VALOR DO CONTRATO")),
       fornecedor: cell(row, ren.map, "FORNECEDOR"),
       di: parseDateBR(rawCell(row, ren.map, "VÁLIDO DESDE")), df,
-      dias: diasData ?? diasPlanilha,
+      dias: diasPlanilha ?? diasData,
       statusVig: upper(cell(row, ren.map, "STATUS VIGÊNCIA")),
       comprador: cell(row, ren.map, "COMPRADOR ORIGINAL"),
       area: areaKey(cell(row, ren.map, "AREA")),
       modalidade: cell(row, ren.map, "MODALIDADE ORIGINAL"),
       statusCW: upper(cell(row, ren.map, "STATUS CW")),
+      resultado: upper(cell(row, ren.map, "RESULTADO STATUS RENOVAÇÃO")),
       decisao: upper(cell(row, ren.map, "DECISÃO COMPRADOR")),
       qtdRenovar: parseIntBR(rawCell(row, ren.map, "QTD DE ITENS A RENOVAR")),
       valorAta: parseMoneyBR(rawCell(row, ren.map, "VALOR DA ATA")),
       valorRenovado: parseMoneyBR(rawCell(row, ren.map, "VALOR RENOVADO")),
-      observacao: cell(row, ren.map, "OBSERVAÇÕES / MOTIVO DA NÃO RENOVAÇÃO / EXCLUSÃO DE ITENS / NOVA ATA"),
+      observacao: cellStartsWith(row, ren.map, "OBSERVAÇÕES"),
     });
   }
 
@@ -678,26 +688,65 @@ export function extractConsolidatedGiro(
   }
 
   // ---------- Status de renovações ----------
+  function renewalLinha(renewal: Rec) {
+    const resultado = renewal.resultado || "";
+    const atencao = resultado.includes("VERIFICAR") ? "Jurídico" : null;
+    return {
+      contrato: renewal.contrato,
+      fornecedor: renewal.fornecedor || null,
+      comprador: normBuyer(renewal.comprador) || null,
+      vencimento: renewal.df.iso || null,
+      dias: renewal.dias,
+      statusCW: renewal.statusCW || null,
+      resultado: renewal.resultado || null,
+      decisao: renewal.decisao || null,
+      modalidade: renewal.modalidade || null,
+      valorContrato: renewal.valorContrato ?? null,
+      motivo: renewal.observacao || null,
+      atencao,
+    };
+  }
   const statusAtas: Rec = {};
   for (const area of AREAS) {
-    const rows = renewals.filter((renewal) => renewal.area === area && renewalIsActive(renewal));
-    const priorities = rows.filter((renewal) => renewal.dias !== null && renewal.dias <= 15)
+    const rows = renewals.filter((renewal) => renewal.area === area);
+    const verificar = rows.filter((renewal) => (renewal.resultado || "").includes("VERIFICAR"));
+    const canceladas = rows.filter((renewal) => (renewal.resultado || "").includes("CANCEL"));
+    const renovadas = rows.filter((renewal) => (renewal.resultado || "") === "RENOVADO");
+    const andamento = rows.filter((renewal) => (renewal.resultado || "").includes("EM RENOVAÇÃO") || (renewal.resultado || "").includes("EM RENOVACAO"));
+    const ate15 = rows.filter((renewal) => {
+      const resultado = renewal.resultado || "";
+      if (resultado.includes("VERIFICAR") || resultado.includes("CANCEL") || resultado === "RENOVADO") return false;
+      return renewal.dias !== null && renewal.dias >= 0 && renewal.dias <= 15;
+    });
+    const priorities = ate15
       .sort((a, b) => (a.df.iso || "9999").localeCompare(b.df.iso || "9999"))
       .map((renewal) => ({
         contrato: renewal.contrato,
         vencimento: renewal.df.iso || null,
         comprador: normBuyer(renewal.comprador) || null,
-        situacao: renewal.statusCW === "NÃO INICIADO" ? "A INICIAR" : renewal.statusCW || renewal.decisao || "A INICIAR",
+        situacao: renewal.resultado || renewal.statusCW || renewal.decisao || "A INICIAR",
+        modalidade: renewal.modalidade || null,
+        valorContrato: renewal.valorContrato ?? null,
+        atencao: null,
+        statusCW: renewal.statusCW || null,
+        resultado: renewal.resultado || null,
+        decisao: renewal.decisao || null,
       }));
-    const inProgress = rows.find((renewal) => renewal.statusCW === "EM RENOVAÇÃO");
+    const inProgress = andamento[0];
     statusAtas[area] = {
       area, layout: "renovacoes", baseDate: referenceDate,
       titulo: `${area} | Status de Renovações`, subtitulo: "Carteira em alerta de 100 dias | Atas a renovar",
-      total: null, vigentes: null,
-      vencidas: rows.filter((renewal) => renewal.statusVig === "VENCIDO" || renewal.dias < 0).length,
-      ate15: rows.filter((renewal) => renewal.statusVig !== "VENCIDO" && renewal.dias >= 0 && renewal.dias <= 15).length,
+      total: rows.length, vigentes: null,
+      vencidas: verificar.length + canceladas.length,
+      ate15: ate15.length,
       de16a30: null, aRenovar: null, totalRenovar: rows.length,
-      emAndamento: rows.filter((renewal) => renewal.statusCW === "EM RENOVAÇÃO").length,
+      emAndamento: andamento.length,
+      concluidas: renovadas.length,
+      fechadas: canceladas.length,
+      emAndamentoLista: andamento.map(renewalLinha),
+      concluidasLista: renovadas.map(renewalLinha),
+      vencidasPendentes: verificar.map(renewalLinha),
+      vencidasNaoRenovadas: canceladas.map(renewalLinha),
       prioridades: priorities, carteira: [],
       renovacaoEmAndamento: inProgress ? {
         contrato: inProgress.contrato, comprador: normBuyer(inProgress.comprador) || null,

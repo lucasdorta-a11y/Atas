@@ -1,6 +1,9 @@
-import { fmtDate, fmtInt } from "@/lib/format";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { fmtCurrency, fmtDate, fmtInt } from "@/lib/format";
 import { areaStyle } from "@/components/ui";
-import type { SnapshotArea, SnapshotStatusAtasArea } from "@/lib/dashboard-snapshot";
+import type { SnapshotArea, SnapshotStatusAtasArea, SnapshotStatusRenovacaoLinha } from "@/lib/dashboard-snapshot";
+import { processoContratoHref } from "@/lib/process-links";
 
 const AREAS: SnapshotArea[] = ["INDIRETOS", "DIRETOS", "CAPEX"];
 
@@ -44,15 +47,40 @@ function StatusArea({ status, referencia }: { status: SnapshotStatusAtasArea; re
     : <StatusCarteiraArea status={status} referencia={referencia} />;
 }
 
+function ContratoLink({ contrato, area }: { contrato: string; area: SnapshotArea }) {
+  if (!contrato) return <>—</>;
+  return (
+    <Link
+      href={processoContratoHref(contrato, area)}
+      className="tnum font-semibold text-accent-700 underline decoration-accent-300 underline-offset-2 hover:text-accent-800"
+      title={`Abrir ${contrato} em Processos`}
+    >
+      {contrato}
+    </Link>
+  );
+}
+
+function diasLabel(dias: number | null | undefined) {
+  if (dias === null || dias === undefined || Number.isNaN(dias)) return null;
+  if (dias < 0) return <span className="font-semibold text-danger-700">{dias} dias</span>;
+  return <span className="text-ink-soft">{dias} d</span>;
+}
+
 function StatusRenovacoesArea({ status }: { status: SnapshotStatusAtasArea }) {
-  const totalRenovar = status.totalRenovar ?? status.total;
+  const totalCarteira = status.total ?? status.totalRenovar;
   const tiles = [
-    { label: "TOTAL A RENOVAR", value: totalRenovar, tone: "bg-navy-50 border-navy-200 text-navy-800" },
-    { label: "VENCIDAS", value: status.vencidas, tone: "bg-danger-100/70 border-danger-100 text-danger-700" },
+    { label: "TOTAL NA CARTEIRA", value: totalCarteira, tone: "bg-navy-50 border-navy-200 text-navy-800" },
+    { label: "VENCIDAS (TOTAL)", value: status.vencidas, tone: "bg-danger-100/70 border-danger-100 text-danger-700" },
     { label: "ATÉ 15 DIAS", value: status.ate15, tone: "bg-warn-100/70 border-warn-100 text-warn-700" },
-    { label: "EM ANDAMENTO", value: status.emAndamento, tone: "bg-ok-100/70 border-ok-100 text-ok-700" },
+    { label: "EM ANDAMENTO", value: status.emAndamento, tone: "bg-accent-50 border-accent-200 text-accent-800" },
+    { label: "CONCLUÍDAS", value: status.concluidas ?? null, tone: "bg-ok-100/70 border-ok-100 text-ok-700" },
+    { label: "FECHADAS", value: status.fechadas ?? null, tone: "bg-navy-100 border-navy-200 text-navy-800" },
   ];
   const base = status.baseDate;
+  const andamento = status.emAndamentoLista ?? [];
+  const renovadas = status.concluidasLista ?? [];
+  const pendentes = status.vencidasPendentes ?? [];
+  const naoRenovadas = status.vencidasNaoRenovadas ?? [];
 
   return (
     <section className="card overflow-hidden" aria-label={`Status de renovações — ${status.area}`}>
@@ -66,56 +94,190 @@ function StatusRenovacoesArea({ status }: { status: SnapshotStatusAtasArea }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 border-b border-line p-5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px border-b border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
         {tiles.map((tile) => (
-          <div key={tile.label} className={`rounded-xl border px-3 py-4 ${tile.tone}`}>
-            <p className="tnum text-[28px] font-bold leading-none">{fmtInt(tile.value)}</p>
-            <p className="mt-2 text-[10.5px] font-bold uppercase leading-tight tracking-wide">{tile.label}</p>
+          <div key={tile.label} className={`bg-surface px-3 py-4 text-center ${tile.tone}`}>
+            <p className="text-[10.5px] font-bold uppercase leading-tight tracking-wide text-ink-soft">{tile.label}</p>
+            <p className="tnum mt-2 text-[26px] font-bold leading-none">{fmtInt(tile.value)}</p>
           </div>
         ))}
       </div>
 
-      <div className="p-5">
-        <h4 className="text-[16px] font-semibold text-navy-900">Prioridade | Vencimentos nos próximos 15 dias</h4>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[620px] text-left text-[12px]">
-            <thead className="bg-navy-50 text-[11px] font-bold uppercase text-ink-soft">
+      <div className="space-y-5 p-5">
+        <div>
+          <h4 className="text-[16px] font-semibold text-navy-900">Prioridade | Vencimentos nos próximos 15 dias</h4>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[880px] text-left text-[12px]">
+              <thead className="bg-navy-800 text-[10.5px] font-bold uppercase tracking-wide text-white">
+                <tr>
+                  <th className="px-3 py-2">CONTRATO SAP</th>
+                  <th className="px-3 py-2">VENCIMENTO</th>
+                  <th className="px-3 py-2">COMPRADOR(A)</th>
+                  <th className="px-3 py-2">MODALIDADE</th>
+                  <th className="px-3 py-2">VALOR CONTRATUAL</th>
+                  <th className="px-3 py-2">ATENÇÃO</th>
+                  <th className="px-3 py-2">STATUS CW</th>
+                  <th className="px-3 py-2">RESULTADO</th>
+                  <th className="px-3 py-2">DECISÃO</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/70">
+                {status.prioridades.length === 0 ? (
+                  <tr><td colSpan={9} className="px-3 py-5 text-center text-ink-soft">Nenhuma ata nesta situação.</td></tr>
+                ) : status.prioridades.map((item, index) => (
+                  <tr key={`${item.contrato}-${index}`}>
+                    <td className="px-3 py-2"><ContratoLink contrato={item.contrato} area={status.area} /></td>
+                    <td className="px-3 py-2">{fmtDate(item.vencimento)}</td>
+                    <td className="px-3 py-2">{item.comprador ?? "—"}</td>
+                    <td className="px-3 py-2">{item.modalidade ?? "—"}</td>
+                    <td className="tnum px-3 py-2">{fmtCurrency(item.valorContrato)}</td>
+                    <td className="px-3 py-2">{item.atencao ?? "—"}</td>
+                    <td className="px-3 py-2">{item.statusCW ?? "—"}</td>
+                    <td className="px-3 py-2">{item.resultado ?? "—"}</td>
+                    <td className="px-3 py-2">{item.decisao ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <RenovacaoBloco titulo={`EM ANDAMENTO (${andamento.length})`} tom="navy" vazio={andamento.length === 0}>
+          <table className="w-full min-w-[640px] text-left text-[12px]">
+            <thead className="bg-navy-800 text-[10.5px] font-bold uppercase text-white">
               <tr>
-                <th className="px-3 py-2">CONTRATO SAP</th>
-                <th className="px-3 py-2">VENCIMENTO</th>
+                <th className="px-3 py-2">CONTRATO</th>
+                <th className="px-3 py-2">FORNECEDOR</th>
                 <th className="px-3 py-2">COMPRADOR(A)</th>
-                <th className="px-3 py-2">SITUAÇÃO</th>
+                <th className="px-3 py-2">RESULTADO</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line/70">
-              {status.prioridades.length === 0 ? (
-                <tr><td colSpan={4} className="px-3 py-5 text-center text-ink-soft">Nenhum vencimento prioritário informado.</td></tr>
-              ) : status.prioridades.map((item, index) => (
-                <tr key={`${item.contrato}-${index}`}>
-                  <td className="tnum px-3 py-2 font-semibold text-navy-950">{item.contrato}</td>
-                  <td className="px-3 py-2">{fmtDate(item.vencimento)}</td>
+              {andamento.map((item) => (
+                <tr key={item.contrato}>
+                  <td className="px-3 py-2"><ContratoLink contrato={item.contrato} area={status.area} /></td>
+                  <td className="px-3 py-2">{item.fornecedor ?? "—"}</td>
                   <td className="px-3 py-2">{item.comprador ?? "—"}</td>
-                  <td className="px-3 py-2">
-                    {item.situacao ? <span className="inline-flex rounded-full bg-navy-100 px-2.5 py-1 text-[11px] font-semibold text-navy-700">{item.situacao}</span> : "—"}
-                  </td>
+                  <td className="px-3 py-2">{item.resultado ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </RenovacaoBloco>
 
-        {status.renovacaoEmAndamento && (
-          <div className="mt-3 rounded-lg bg-ok-100 px-4 py-2.5 text-[12px] font-semibold text-ok-700">
-            RENOVAÇÃO EM ANDAMENTO: {status.renovacaoEmAndamento.contrato ?? "—"} | {status.renovacaoEmAndamento.comprador ?? "—"} | VENCIMENTO {fmtDate(status.renovacaoEmAndamento.vencimento)}
-          </div>
-        )}
+        <RenovacaoBloco titulo={`CONCLUÍDAS | RENOVADAS (${renovadas.length})`} tom="ok">
+          <table className="w-full min-w-[640px] text-left text-[12px]">
+            <thead className="bg-navy-800 text-[10.5px] font-bold uppercase text-white">
+              <tr>
+                <th className="px-3 py-2">CONTRATO</th>
+                <th className="px-3 py-2">FORNECEDOR</th>
+                <th className="px-3 py-2">COMPRADOR(A)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line/70">
+              {renovadas.length === 0 ? (
+                <tr><td colSpan={3} className="px-3 py-4 text-ink-soft">Nenhuma ata nesta situação.</td></tr>
+              ) : renovadas.map((item) => (
+                <tr key={item.contrato}>
+                  <td className="px-3 py-2"><ContratoLink contrato={item.contrato} area={status.area} /></td>
+                  <td className="px-3 py-2">{item.fornecedor ?? "—"}</td>
+                  <td className="px-3 py-2">{item.comprador ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </RenovacaoBloco>
+
+        <RenovacaoBloco titulo={`VENCIDAS | STATUS PENDENTE (${pendentes.length})`} tom="danger">
+          <PendentesTabela rows={pendentes} area={status.area} />
+        </RenovacaoBloco>
+
+        <RenovacaoBloco titulo={`VENCIDAS | NÃO RENOVADAS (CW FECHADO) (${naoRenovadas.length})`} tom="danger">
+          <NaoRenovadasTabela rows={naoRenovadas} area={status.area} />
+        </RenovacaoBloco>
+
         {status.notas.length > 0 && (
-          <div className="mt-3 space-y-2">
+          <div className="space-y-2">
             {status.notas.map((note) => <p key={note} className="rounded-lg bg-warn-100 px-3 py-2 text-[12.5px] leading-relaxed text-warn-700">{note}</p>)}
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+function RenovacaoBloco({ titulo, tom, vazio, children }: { titulo: string; tom: "navy" | "ok" | "danger"; vazio?: boolean; children: ReactNode }) {
+  const bar = tom === "ok" ? "border-ok-600 text-ok-700" : tom === "danger" ? "border-danger-600 text-danger-700" : "border-navy-700 text-navy-900";
+  return (
+    <div className={`overflow-hidden rounded-xl border border-line ${tom === "ok" ? "bg-ok-50/40" : tom === "danger" ? "bg-danger-50/30" : "bg-surface"}`}>
+      <h4 className={`border-l-4 px-4 py-2.5 text-[14px] font-bold uppercase tracking-wide ${bar}`}>{titulo}</h4>
+      {vazio ? <p className="px-4 py-4 text-[12.5px] text-ink-soft">Nenhuma ata nesta situação.</p> : <div className="overflow-x-auto">{children}</div>}
+    </div>
+  );
+}
+
+function PendentesTabela({ rows, area }: { rows: SnapshotStatusRenovacaoLinha[]; area: SnapshotArea }) {
+  if (rows.length === 0) return <p className="px-4 py-4 text-[12.5px] text-ink-soft">Nenhuma ata nesta situação.</p>;
+  return (
+    <table className="w-full min-w-[920px] text-left text-[12px]">
+      <thead className="bg-navy-800 text-[10.5px] font-bold uppercase text-white">
+        <tr>
+          <th className="px-3 py-2">CONTRATO</th>
+          <th className="px-3 py-2">FORNECEDOR</th>
+          <th className="px-3 py-2">COMPRADOR(A)</th>
+          <th className="px-3 py-2">VENCIMENTO</th>
+          <th className="px-3 py-2">STATUS CW</th>
+          <th className="px-3 py-2">RESULTADO</th>
+          <th className="px-3 py-2">MODALIDADE</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line/70">
+        {rows.map((item) => (
+          <tr key={item.contrato}>
+            <td className="px-3 py-2"><ContratoLink contrato={item.contrato} area={area} /></td>
+            <td className="px-3 py-2">{item.fornecedor ?? "—"}</td>
+            <td className="px-3 py-2">{item.comprador ?? "—"}</td>
+            <td className="px-3 py-2">{fmtDate(item.vencimento)} {diasLabel(item.dias)}</td>
+            <td className="px-3 py-2">{item.statusCW ?? "—"}</td>
+            <td className="px-3 py-2">{item.resultado ?? "—"}</td>
+            <td className="px-3 py-2">
+              {item.modalidade ?? "—"}
+              {item.atencao ? <span className="ml-2 inline-flex rounded-full bg-warn-100 px-2 py-0.5 text-[10px] font-bold uppercase text-warn-800">⚠ {item.atencao}</span> : null}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function NaoRenovadasTabela({ rows, area }: { rows: SnapshotStatusRenovacaoLinha[]; area: SnapshotArea }) {
+  if (rows.length === 0) return <p className="px-4 py-4 text-[12.5px] text-ink-soft">Nenhuma ata nesta situação.</p>;
+  return (
+    <table className="w-full min-w-[920px] text-left text-[12px]">
+      <thead className="bg-navy-800 text-[10.5px] font-bold uppercase text-white">
+        <tr>
+          <th className="px-3 py-2">CONTRATO</th>
+          <th className="px-3 py-2">FORNECEDOR</th>
+          <th className="px-3 py-2">COMPRADOR(A)</th>
+          <th className="px-3 py-2">VENCIMENTO</th>
+          <th className="px-3 py-2">STATUS</th>
+          <th className="px-3 py-2">MOTIVO RESUMIDO</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line/70">
+        {rows.map((item) => (
+          <tr key={item.contrato}>
+            <td className="px-3 py-2"><ContratoLink contrato={item.contrato} area={area} /></td>
+            <td className="px-3 py-2">{item.fornecedor ?? "—"}</td>
+            <td className="px-3 py-2">{item.comprador ?? "—"}</td>
+            <td className="px-3 py-2">{fmtDate(item.vencimento)} {diasLabel(item.dias)}</td>
+            <td className="px-3 py-2">{item.resultado ?? item.statusCW ?? "—"}</td>
+            <td className="px-3 py-2 text-ink-soft">{item.motivo || "—"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

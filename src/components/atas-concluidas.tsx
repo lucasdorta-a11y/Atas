@@ -1,9 +1,11 @@
 "use client";
 
 import { CircleCheckBig } from "lucide-react";
+import Link from "next/link";
 import type { AtasConcluidasResult } from "@/lib/static-dashboard";
 import { AreaTag } from "@/components/ui";
 import { fmtDate, fmtDateTime, fmtInt } from "@/lib/format";
+import { processoContratoHref } from "@/lib/process-links";
 
 /**
  * Lista compacta das atas que passaram a FINALIZADO desde a importação
@@ -52,7 +54,13 @@ export function AtasConcluidas({ dados, referencia }: { dados: AtasConcluidasRes
                     <span className="text-ink-soft">ATA: </span>
                     {ata.descricao}
                   </td>
-                  <td className="px-3 py-2 tabular-nums text-navy-900">{ata.contrato ?? <span className="text-ink-soft">—</span>}</td>
+                  <td className="px-3 py-2 tabular-nums text-navy-900">
+                    {ata.contrato ? (
+                      <Link href={processoContratoHref(ata.contrato, ata.area ?? undefined)} className="font-semibold text-accent-700 underline decoration-accent-300 underline-offset-2 hover:text-accent-800" title={`Abrir ${ata.contrato} em Processos`}>
+                        {ata.contrato}
+                      </Link>
+                    ) : <span className="text-ink-soft">—</span>}
+                  </td>
                   <td className="px-3 py-2 uppercase text-navy-900">
                     {ata.fornecedor ?? (
                       <span className="text-ink-soft" title={ata.contrato ? "Contrato não encontrado na aba Base - Controle de Contratos" : "Ata sem nº de contrato na base"}>—</span>

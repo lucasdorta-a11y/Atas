@@ -8,6 +8,8 @@ import {
 } from "@/lib/static-store";
 import { loadPublishedSnapshot } from "@/lib/published-snapshot";
 import { loadSharePointProcessos, loadSharePointSnapshot } from "@/lib/sharepoint-snapshot";
+import { normalizeExecutiveProcesses } from "@/lib/process-executive";
+import { gruposPulverizacao, pontosRegua, qualidadeAtualizacao, type GrupoPulverizacao, type PontoRegua, type QualidadeCard } from "@/lib/inteligencia-gerencial";
 import {
   defaultPreviousSnapshot,
   snapshotFromPreviousWeek,
@@ -138,6 +140,9 @@ export interface StaticDashboardData {
     itens: number;
     band?: ForecastBand;
   }>;
+  gruposPulverizacao: GrupoPulverizacao[];
+  reguaVigencia: PontoRegua[];
+  qualidadeAtualizacao: QualidadeCard[];
   datasets: ReturnType<typeof formatStoredDataset>[];
 }
 
@@ -549,6 +554,7 @@ export async function getStaticDashboardData(): Promise<StaticDashboardData> {
     "previsao-meses": fromSnapshotOr("previsao-meses", false),
   };
 
+  const executivos = normalizeExecutiveProcesses(rows);
   const snapshotHistory = snapshotDatasets.map((dataset) => ({
     id: dataset.id,
     fileName: dataset.fileName,
@@ -575,6 +581,9 @@ export async function getStaticDashboardData(): Promise<StaticDashboardData> {
     atasConcluidas,
     statusAtas,
     previsoes,
+    gruposPulverizacao: gruposPulverizacao(executivos),
+    reguaVigencia: pontosRegua(executivos),
+    qualidadeAtualizacao: qualidadeAtualizacao(executivos),
     datasets: allDatasets.map(formatStoredDataset),
   };
 }

@@ -37,3 +37,14 @@ export function panoramaQuickHref(action: "criticos" | "renovar" | "sem_saldo" |
   if (action === "sem_saldo") return processosHref({ area: areaValue, natureza: "Contratos Vigentes", saldo: "com_esgotados", alerta: "itens_esgotados", origem: "atalho-sem-saldo", sort: "valor", dir: "desc" });
   return processosHref({ area: areaValue, natureza: "Atas em Andamento", origem: "atalho-andamento", sort: "prazo" });
 }
+
+/** Abre Processos filtrado pelo nº do contrato SAP (Status de renovações). */
+export function processoContratoHref(contrato: string, area?: PanoramaAreaFilter | string): string {
+  return processosHref({
+    q: contrato,
+    area: areaParam(area),
+    natureza: "Contratos Vigentes",
+    origem: "status-renovacao",
+    sort: "prazo",
+  });
+}

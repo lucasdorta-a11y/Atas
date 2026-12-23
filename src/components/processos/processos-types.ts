@@ -85,6 +85,7 @@ export const ORIGENS: Record<string, string> = {
   processo: "Processo e vínculos",
   "saldo-executivo": "Processos com saldo no recorte",
   "saving-executivo": "Processos com saving no recorte",
+  "status-renovacao": "Contrato no Status de renovações",
 };
 
 export const SITUACAO_LABEL: Record<ExecutiveSituation, string> = {

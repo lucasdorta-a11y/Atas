@@ -1,5 +1,6 @@
 import { normText } from "./domain";
 import type { ProcessRow } from "./static-store";
+import { observacaoRecente, parseObservacoes, type ObservacaoEvento } from "./observacoes";
 
 export type ExecutiveSituation =
   | "vencido"
@@ -38,6 +39,8 @@ export interface ExecutiveProcess extends ProcessRow {
   situacaoExecutiva: ExecutiveSituation;
   prazoSort: number;
   buscaExecutiva: string;
+  observacoesHistorico: ObservacaoEvento[];
+  observacaoRecente: ObservacaoEvento | null;
 }
 
 export interface ExecutiveFilters {
@@ -184,6 +187,8 @@ export function normalizeExecutiveProcesses(rows: ProcessRow[]): ExecutiveProces
     const tipoDocSap = metadata.tipoDocSap ?? text(row.extra?.["Tipo de documento SAP"]);
     const consumo = metadata.consumo ?? text(row.extra?.Consumo)
       ?? ([qtdComSaldo ? `${qtdComSaldo} c/ saldo` : "", qtdConsumidos ? `${qtdConsumidos} consum.` : ""].filter(Boolean).join(" · ") || null);
+    const observacoesHistorico = parseObservacoes(row.observacao || text(row.extra?.Observações) || text(row.extra?.["Observações"]));
+    const recente = observacaoRecente(observacoesHistorico);
     const search = normText([
       row.numero, ariba, ...cw, row.objeto, row.area, row.natureza, row.fornecedor,
       row.responsavel, gestor, grupo, row.etapa, tipoDocSap, consumo, modalidade,
@@ -215,6 +220,8 @@ export function normalizeExecutiveProcesses(rows: ProcessRow[]): ExecutiveProces
       situacaoExecutiva,
       prazoSort,
       buscaExecutiva: search,
+      observacoesHistorico,
+      observacaoRecente: recente,
     };
   });
 }

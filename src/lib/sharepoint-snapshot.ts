@@ -125,7 +125,7 @@ export function expandCompactProcessos(
       saving_prop: null,
       status_renovacao: null,
       data_previsao: df,
-      observacao: kw || null,
+      observacao: text(rec.ob) || null,
       link: null,
       source_row: index + 1,
       extra: {

@@ -12,6 +12,9 @@ import { ResumoCards, type ResumoKpis } from "@/components/resumo-cards";
 import { AtasConcluidas } from "@/components/atas-concluidas";
 import { FornecedoresAnalise } from "@/components/fornecedores-analise";
 import { StatusAtas } from "@/components/status-atas";
+import { GruposPulverizacao } from "@/components/grupos-pulverizacao";
+import { ReguaVigencia } from "@/components/regua-vigencia";
+import { QualidadeAtualizacao } from "@/components/qualidade-atualizacao";
 import { EmptyState, PageHeader, areaStyle } from "@/components/ui";
 import { fmtCurrency, fmtDateLong, fmtInt, fmtNum } from "@/lib/format";
 import { panoramaCardHref, panoramaQuickHref, processosHref, type PanoramaAreaFilter } from "@/lib/process-links";
@@ -126,7 +129,7 @@ export default function PanoramaPage() {
     );
   }
 
-  const { kpis, porArea, topCompradores, fornecedores, evolucao, previsoes, currentSnapshot, previousSnapshot, savingTotal, blocos, atasConcluidas, statusAtas } = data;
+  const { kpis, porArea, topCompradores, fornecedores, evolucao, previsoes, currentSnapshot, previousSnapshot, savingTotal, blocos, atasConcluidas, statusAtas, gruposPulverizacao, reguaVigencia, qualidadeAtualizacao } = data;
   const referencia = currentSnapshot?.referenceDate ?? null;
   const ausente = (bloco: PanoramaBlock) => blocos[bloco] === "ausente";
   // Ordem única das áreas em todos os blocos do painel, conforme a planilha.
@@ -615,6 +618,10 @@ export default function PanoramaPage() {
         )}
       </section>
 
+      <ReguaVigencia pontos={areaPanorama === "TODAS" ? reguaVigencia : reguaVigencia.filter((p) => p.area.toUpperCase().includes(areaPanorama === "INDIRETOS" ? "INDIRET" : areaPanorama === "DIRETOS" ? "DIRET" : "CAPEX"))} />
+
+      <GruposPulverizacao grupos={gruposPulverizacao} />
+
       {/* Bloco 6: Previsão de Conclusão Por Faixa (Ref: Screenshots 8 & 18) */}
       <section>
         <h2 className="apresentacao-ocultar text-[20px] font-sans font-semibold leading-tight tracking-normal text-accent-500 mb-6">Indicadores - Atas em andamento</h2>
@@ -646,6 +653,7 @@ export default function PanoramaPage() {
             ]}
           />
         )}
+        <QualidadeAtualizacao cards={qualidadeAtualizacao} />
       </section>
 
       {/* Bases e origem */}

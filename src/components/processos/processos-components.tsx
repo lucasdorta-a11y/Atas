@@ -10,6 +10,7 @@ import { AreaTag } from "@/components/ui";
 import { KIND_LABEL } from "@/lib/domain";
 import { fmtCurrency, fmtDate, fmtDateTime, fmtInt, prazoRelativo } from "@/lib/format";
 import type { ExecutiveProcess, ExecutiveSituation } from "@/lib/process-executive";
+import { formatObservacaoResumo } from "@/lib/observacoes";
 import { SITUACAO_LABEL } from "./processos-types";
 
 /* ------------------------------------------------------------------ */
@@ -65,7 +66,14 @@ export function ProcessTableRow({ row, onDetails }: { row: ExecutiveProcess; onD
         <SaldoBadge row={row} />
       </td>
       <td className="whitespace-nowrap px-3 py-3"><Prazo row={row} /></td>
-      <td className="px-3 py-3 text-center"><PrazoBadge situacao={row.situacaoExecutiva} /></td>
+      <td className="px-3 py-3 text-center">
+        <PrazoBadge situacao={row.situacaoExecutiva} />
+        {row.observacaoRecente && (
+          <p className="mt-1.5 max-w-[280px] text-left text-[10.5px] leading-snug text-ink-soft" title={formatObservacaoResumo(row.observacaoRecente, 400) ?? undefined}>
+            {formatObservacaoResumo(row.observacaoRecente, 160)}
+          </p>
+        )}
+      </td>
       <td className="whitespace-nowrap px-3 py-3 text-right">
         <span className="block font-bold text-navy-950">{row.valor !== null ? fmtCurrency(row.valor) : "—"}</span>
         {row.quantidade !== null && <span className="mt-0.5 block text-[10.5px] text-ink-soft">{fmtInt(row.quantidade)} itens</span>}
@@ -86,7 +94,12 @@ export function ProcessMobileCard({ row, onDetails }: { row: ExecutiveProcess; o
     <li className="card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0"><button type="button" onClick={onDetails} className="text-left font-bold text-navy-800">{row.numero}</button><p className="mt-1 text-[13px] font-semibold leading-snug text-ink">{row.objeto}</p>{row.ariba && <p className="mt-1 text-[11px] text-navy-600">Ariba {row.ariba}</p>}</div>
-        <PrazoBadge situacao={row.situacaoExecutiva} />
+        <div className="shrink-0 text-right">
+          <PrazoBadge situacao={row.situacaoExecutiva} />
+          {row.observacaoRecente && (
+            <p className="mt-1 max-w-[200px] text-[10px] leading-snug text-ink-soft">{formatObservacaoResumo(row.observacaoRecente, 140)}</p>
+          )}
+        </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2"><AreaTag area={row.area} /><span className="rounded-full bg-navy-100 px-2.5 py-1 text-[11px] font-semibold text-navy-700">{row.natureza}</span>{row.tipoDocSap && <span className="rounded-full bg-warn-100 px-2.5 py-1 text-[11px] font-semibold text-warn-700">SAP {row.tipoDocSap}</span>}</div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-[12.5px]">
@@ -192,7 +205,21 @@ export function DetalheDialog({ row, onClose, onFilterRelated }: { row: Executiv
           <Field label="Saving Histórico">{row.saving_hist !== null ? fmtCurrency(row.saving_hist) : "Não informado"}</Field><Field label="Saving Sob Proposta">{row.saving_prop !== null ? fmtCurrency(row.saving_prop) : "Não informado"}</Field>
           {row.link && <Field label="Link"><a href={row.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 break-all font-semibold text-navy-700 underline underline-offset-2">Abrir documento<ExternalLink size={13} /></a></Field>}
         </dl>
-        <div className="mt-5"><h3 className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink-soft">Observações</h3><p className="mt-1.5 rounded-xl bg-canvas px-4 py-3 text-[13.5px] leading-relaxed text-ink">{row.observacao?.trim() || "Nenhuma observação registrada na base."}</p></div>
+        <div className="mt-5">
+          <h3 className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink-soft">Observações</h3>
+          {row.observacoesHistorico.length === 0 ? (
+            <p className="mt-1.5 rounded-xl bg-canvas px-4 py-3 text-[13.5px] leading-relaxed text-ink">Nenhuma observação registrada na base.</p>
+          ) : (
+            <ol className="mt-2 space-y-2">
+              {row.observacoesHistorico.map((event, index) => (
+                <li key={`${event.dataLabel}-${index}`} className="rounded-xl border border-line bg-canvas px-4 py-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-navy-700">{event.dataLabel || "Sem data"}</p>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-ink">{event.texto}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
         {extras.length > 0 && <details className="mt-5"><summary className="cursor-pointer rounded-md text-[13px] font-semibold text-navy-700 underline underline-offset-2">Campos originais da planilha ({extras.length})</summary><dl className="mt-3 space-y-2 rounded-xl border border-line p-4 text-[13px]">{extras.map(([key, value]) => <div key={key} className="grid gap-1 sm:grid-cols-[180px_1fr]"><dt className="font-semibold text-ink-soft">{key}</dt><dd className="break-words text-ink">{value}</dd></div>)}</dl></details>}
         <div className="mt-5 rounded-xl border border-line bg-navy-50/60 px-4 py-3 text-[12.5px] leading-relaxed text-ink-soft">
           <p className="font-semibold text-ink">Origem deste registro</p><p className="mt-0.5">Arquivo <strong className="text-ink">{row.file_name}</strong>{row.source_row ? ` · linha ${fmtInt(row.source_row)} da importação` : ""} · {KIND_LABEL[row.kind as keyof typeof KIND_LABEL] ?? row.kind} · {row.natureza}{row.reference_date ? ` · referência ${fmtDate(row.reference_date)}` : ""} · importada em {fmtDateTime(row.imported_at)}.</p>

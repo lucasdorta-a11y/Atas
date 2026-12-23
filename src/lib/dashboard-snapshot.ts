@@ -170,6 +170,27 @@ export interface SnapshotStatusPrioridade {
   vencimento: string | null;
   comprador: string | null;
   situacao: string | null;
+  modalidade?: string | null;
+  valorContrato?: number | null;
+  atencao?: string | null;
+  statusCW?: string | null;
+  resultado?: string | null;
+  decisao?: string | null;
+}
+
+export interface SnapshotStatusRenovacaoLinha {
+  contrato: string;
+  fornecedor: string | null;
+  comprador: string | null;
+  vencimento: string | null;
+  dias: number | null;
+  statusCW: string | null;
+  resultado: string | null;
+  decisao: string | null;
+  modalidade: string | null;
+  valorContrato: number | null;
+  motivo: string | null;
+  atencao: string | null;
 }
 
 export interface SnapshotStatusCarteira {
@@ -208,6 +229,12 @@ export interface SnapshotStatusAtasArea {
   totalRenovar: number | null;
   /** Quadro EM ANDAMENTO no layout novo do SharePoint. */
   emAndamento: number | null;
+  concluidas?: number | null;
+  fechadas?: number | null;
+  emAndamentoLista?: SnapshotStatusRenovacaoLinha[];
+  concluidasLista?: SnapshotStatusRenovacaoLinha[];
+  vencidasPendentes?: SnapshotStatusRenovacaoLinha[];
+  vencidasNaoRenovadas?: SnapshotStatusRenovacaoLinha[];
   prioridades: SnapshotStatusPrioridade[];
   carteira: SnapshotStatusCarteira[];
   /** Faixa “RENOVAÇÃO EM ANDAMENTO” exibida abaixo da tabela de prioridades. */
@@ -1977,6 +2004,12 @@ function emptyStatusArea(area: SnapshotArea): SnapshotStatusAtasArea {
     aRenovar: null,
     totalRenovar: null,
     emAndamento: null,
+    concluidas: null,
+    fechadas: null,
+    emAndamentoLista: [],
+    concluidasLista: [],
+    vencidasPendentes: [],
+    vencidasNaoRenovadas: [],
     prioridades: [],
     carteira: [],
     renovacaoEmAndamento: null,

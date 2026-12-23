@@ -66,6 +66,7 @@ comprador: string;
 area: string;
 modalidade: string;
 statusCW: string;
+resultado: string;
 decisao: string;
 qtdRenovar: number;
 valorAta: number;
@@ -410,6 +411,19 @@ function cell(row: unknown[], map: { [key: string]: number }, name: string): str
   return typeof value === "number" ? String(value).replace(".", ",") : clean(value);
 }
 
+function cellStartsWith(row: unknown[], map: { [key: string]: number }, prefix: string): string {
+  const needle = headerNorm(prefix);
+  const keys = Object.keys(map);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (key === needle || key.indexOf(needle + " ") === 0) {
+      const value: unknown = row[map[key]];
+      return typeof value === "number" ? String(value).replace(".", ",") : clean(value);
+    }
+  }
+  return "";
+}
+
 
 
   // Lê somente valores; abas sem conteúdo não entram no reconhecimento.
@@ -584,11 +598,12 @@ for (const row of ren.rows) {
     area: areaKey(cell(row, ren.map, "AREA")),
     modalidade: cell(row, ren.map, "MODALIDADE ORIGINAL"),
     statusCW: upper(cell(row, ren.map, "STATUS CW")),
+    resultado: upper(cell(row, ren.map, "RESULTADO STATUS RENOVAÇÃO")),
     decisao: upper(cell(row, ren.map, "DECISÃO COMPRADOR")),
     qtdRenovar: parseIntBR(cell(row, ren.map, "QTD DE ITENS A RENOVAR")),
     valorAta: parseMoneyBR(cell(row, ren.map, "VALOR DA ATA")),
     valorRenovado: parseMoneyBR(cell(row, ren.map, "VALOR RENOVADO")),
-    observacao: cell(row, ren.map, "OBSERVAÇÕES / MOTIVO DA NÃO RENOVAÇÃO / EXCLUSÃO DE ITENS / NOVA ATA"),
+    observacao: cellStartsWith(row, ren.map, "OBSERVAÇÕES"),
   });
 }
 
@@ -661,7 +676,7 @@ function cwEncerrado(contract: Contract): boolean {
 for (const contract of Array.from(contracts.values())) {
   let category = "";
   const emRenovacaoAtiva = activeRenewalContracts.has(contract.contrato) && !cwEncerrado(contract);
-  if (contract.statusVig === "VENCIDO") category = emRenovacaoAtiva ? "aVencer" : "vencidas";
+  if (contract.statusVig === "VENCIDO") category = "vencidas";
   else if (contract.statusVig === "RENOVAR" || emRenovacaoAtiva) category = "aVencer";
   else if (contract.statusVig === "VÁLIDO") category = "concluidas";
   else {
@@ -877,32 +892,69 @@ for (const area of AREAS) {
 }
 
 // ---------- Status de renovações ----------
+function renewalLinha(r: Renewal) {
+  return {
+    contrato: r.contrato,
+    fornecedor: r.fornecedor || null,
+    comprador: normBuyer(r.comprador) || null,
+    vencimento: r.df.iso || null,
+    dias: r.dias,
+    statusCW: r.statusCW || null,
+    resultado: r.resultado || null,
+    decisao: r.decisao || null,
+    modalidade: r.modalidade || null,
+    valorContrato: r.valorContrato,
+    motivo: r.observacao || null,
+    atencao: (r.resultado || "").indexOf("VERIFICAR") >= 0 ? "Jurídico" : null,
+  };
+}
 const statusAtas: GiroDictionary = {};
 for (const area of AREAS) {
-  const rows = renewals.filter((r) => r.area === area && renewalIsActive(r));
-  const priorities = rows.filter((r) => r.dias !== null && r.dias <= 15)
+  const rows = renewals.filter((r) => r.area === area);
+  const verificar = rows.filter((r) => (r.resultado || "").indexOf("VERIFICAR") >= 0);
+  const canceladas = rows.filter((r) => (r.resultado || "").indexOf("CANCEL") >= 0);
+  const renovadas = rows.filter((r) => r.resultado === "RENOVADO");
+  const andamento = rows.filter((r) => (r.resultado || "").indexOf("EM RENOVA") >= 0);
+  const ate15 = rows.filter((r) => {
+    const res = r.resultado || "";
+    if (res.indexOf("VERIFICAR") >= 0 || res.indexOf("CANCEL") >= 0 || res === "RENOVADO") return false;
+    return r.dias !== null && r.dias >= 0 && r.dias <= 15;
+  });
+  const priorities = ate15
     .sort((a, b) => (a.df.iso || "9999").localeCompare(b.df.iso || "9999"))
     .map((r) => ({
       contrato: r.contrato,
       vencimento: r.df.iso || null,
       comprador: normBuyer(r.comprador) || null,
-      situacao: r.statusCW === "NÃO INICIADO" ? "A INICIAR" : r.statusCW || r.decisao || "A INICIAR",
+      situacao: r.resultado || r.statusCW || r.decisao || "A INICIAR",
+      modalidade: r.modalidade || null,
+      valorContrato: r.valorContrato,
+      atencao: null,
+      statusCW: r.statusCW || null,
+      resultado: r.resultado || null,
+      decisao: r.decisao || null,
     }));
-  const inProgress = rows.find((r) => r.statusCW === "EM RENOVAÇÃO");
+  const inProgress = andamento[0];
   statusAtas[area] = {
     area,
     layout: "renovacoes",
     baseDate: referenceDate,
     titulo: `${area} | Status de Renovações`,
     subtitulo: "Carteira em alerta de 100 dias | Atas a renovar",
-    total: null,
+    total: rows.length,
     vigentes: null,
-    vencidas: rows.filter((r) => r.statusVig === "VENCIDO" || r.dias < 0).length,
-    ate15: rows.filter((r) => r.statusVig !== "VENCIDO" && r.dias >= 0 && r.dias <= 15).length,
+    vencidas: verificar.length + canceladas.length,
+    ate15: ate15.length,
     de16a30: null,
     aRenovar: null,
     totalRenovar: rows.length,
-    emAndamento: rows.filter((r) => r.statusCW === "EM RENOVAÇÃO").length,
+    emAndamento: andamento.length,
+    concluidas: renovadas.length,
+    fechadas: canceladas.length,
+    emAndamentoLista: andamento.map((r) => renewalLinha(r)),
+    concluidasLista: renovadas.map((r) => renewalLinha(r)),
+    vencidasPendentes: verificar.map((r) => renewalLinha(r)),
+    vencidasNaoRenovadas: canceladas.map((r) => renewalLinha(r)),
     prioridades: priorities,
     carteira: [],
     renovacaoEmAndamento: inProgress ? {
@@ -993,11 +1045,10 @@ const snapshot = {
     ? {
       referenceDate: previousSnapshot.referenceDate,
       kpis: previousSnapshot.kpis,
-      evolucao: previousSnapshot.evolucao,
     }
     : null,
 };
-const document = { schemaVersion: 1, kind: "giro-snapshot", generatedAt: new Date().toISOString(), snapshot, previousWeek: snapshot.previousWeek };
+const document = { schemaVersion: 1, kind: "giro-snapshot", generatedAt: new Date().toISOString(), snapshot };
 
 // ---------- Registros de Processos no schema atual ----------
 const supplierContractCount = new Map<string, number>();
@@ -1120,7 +1171,7 @@ if (flattenRows(chunks).length !== allRecords.length) throw new Error("A pagina�
 
 
 
-  const snapshotJson = `${JSON.stringify(document, null, 2)}\n`;
+  const snapshotJson = JSON.stringify(document);
   const processosJson = chunks.map((chunk) => JSON.stringify(chunk));
   if (snapshotJson.length > 63999) throw new Error(`O snapshot excedeu o limite do SharePoint: ${snapshotJson.length} caracteres.`);
 
